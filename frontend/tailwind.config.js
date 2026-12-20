@@ -12,6 +12,9 @@ export default {
         serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
         mono: ['"JetBrains Mono"', 'monospace'],
       },
+      animation: {
+        fadeIn: 'fadeIn 0.25s ease-out both',
+      },
       colors: {
         ivory: '#F1EFE8',
         softwhite: '#FAF9F5',
