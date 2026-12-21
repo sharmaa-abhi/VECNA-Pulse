@@ -20,7 +20,8 @@ import {
   Layers,
   Sparkles,
   RefreshCw,
-  Activity
+  Activity,
+  Pencil
 } from 'lucide-react';
 
 export default function CallQueue({
@@ -33,6 +34,7 @@ export default function CallQueue({
   isSurgeActive,
   savedCases = [],
   onDeleteSavedCase,
+  onEditSavedCase,
   isMockMode,
   onAnalyzeAudioFile,
   onSimulateScenario,
@@ -661,19 +663,39 @@ export default function CallQueue({
                   />
                 </div>
 
-                {/* Delete button for saved cases */}
-                {activeTab === 'saved' && onDeleteSavedCase && (
-                  <div className="mt-2 pt-2 border-t border-[#E2DDD3]/60 dark:border-[#223043] flex justify-end">
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onDeleteSavedCase(call.call_id);
-                      }}
-                      className="text-[10px] font-mono text-[#B33939] hover:underline flex items-center gap-1"
-                    >
-                      <Trash2 size={11} />
-                      <span>Remove</span>
-                    </button>
+                {/* Edit and delete actions for saved cases */}
+                {activeTab === 'saved' && (onEditSavedCase || onDeleteSavedCase) && (
+                  <div className="mt-2 pt-2 border-t border-[#E2DDD3]/60 dark:border-[#223043] flex items-center justify-end gap-3">
+                    {call.updated_at_ms && (
+                      <span className="mr-auto text-[9px] font-mono text-[#8C969E]">
+                        Updated {formatTimestamp(call.updated_at_ms)}
+                      </span>
+                    )}
+                    {onEditSavedCase && (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onEditSavedCase(call);
+                        }}
+                        className="text-[10px] font-mono text-[#477F7C] dark:text-[#55B7AE] hover:underline flex items-center gap-1"
+                        title="Edit saved case details"
+                      >
+                        <Pencil size={11} />
+                        <span>Edit</span>
+                      </button>
+                    )}
+                    {onDeleteSavedCase && (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onDeleteSavedCase(call.call_id);
+                        }}
+                        className="text-[10px] font-mono text-[#B33939] hover:underline flex items-center gap-1"
+                      >
+                        <Trash2 size={11} />
+                        <span>Remove</span>
+                      </button>
+                    )}
                   </div>
                 )}
               </div>

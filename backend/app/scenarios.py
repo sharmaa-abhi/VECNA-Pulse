@@ -3,7 +3,7 @@ import math
 import numpy as np
 import soundfile as sf
 from typing import Dict, Any, List
-from .triage_agent import INDICATIVE_DISCLAIMER
+from .config import INDICATIVE_DISCLAIMER
 
 SCENARIOS: List[Dict[str, Any]] = [
     {

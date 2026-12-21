@@ -80,6 +80,9 @@ export default function HardwareWizardModal({
   };
 
   const recommendedId = hardwareInfo?.recommendedTier || 'MID_RANGE';
+  const hasSavedProfile =
+    typeof localStorage !== 'undefined' &&
+    localStorage.getItem('vecna_hardware_setup_done') === 'true';
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-fadeIn select-none">
@@ -289,7 +292,7 @@ export default function HardwareWizardModal({
             onClick={handleSaveAndApply}
             className="px-4 py-1.5 rounded bg-[#B18B56] hover:bg-[#8C6B3A] text-white text-xs font-mono font-semibold shadow-sm"
           >
-            Apply & Save Profile
+            {hasSavedProfile ? 'Update Profile' : 'Apply & Save Profile'}
           </button>
         </div>
       </div>

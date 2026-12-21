@@ -67,7 +67,7 @@ export async function saveCaseToDevice(casePayload) {
 
   const item = {
     ...casePayload,
-    saved_at_ms: Date.now(),
+    saved_at_ms: casePayload.saved_at_ms || Date.now(),
   };
 
   // Set persistence cookie & localStorage as backup
@@ -97,6 +97,25 @@ export async function saveCaseToDevice(casePayload) {
   }
 
   return item;
+}
+
+/**
+ * Update an existing saved case in place and keep the original saved time
+ */
+export async function updateSavedCase(casePayload) {
+  if (!casePayload || !casePayload.call_id) return null;
+
+  const existing = (await getAllSavedCases()).find(
+    (c) => c.call_id === casePayload.call_id
+  );
+
+  const item = {
+    ...casePayload,
+    saved_at_ms: existing?.saved_at_ms || casePayload.saved_at_ms || Date.now(),
+    updated_at_ms: Date.now(),
+  };
+
+  return saveCaseToDevice(item);
 }
 
 /**

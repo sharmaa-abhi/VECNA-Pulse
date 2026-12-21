@@ -12,6 +12,7 @@ import { analyzeAudioClientSide } from './services/clientSerEngine';
 import { runLocalSpeechTriage } from './services/localModelEngine';
 import {
   saveCaseToDevice,
+  updateSavedCase,
   getAllSavedCases,
   deleteSavedCase,
   generateEvidenceSha256,
@@ -25,6 +26,7 @@ import LandingPage from './components/LandingPage';
 import DashboardSidebar from './components/DashboardSidebar';
 import DashboardOverview from './components/DashboardOverview';
 import AboutModal from './components/AboutModal';
+import SavedCaseEditModal from './components/SavedCaseEditModal';
 
 export default function App() {
   const [showLanding, setShowLanding] = useState(() => {
@@ -107,8 +109,16 @@ export default function App() {
   const [isProcessingCopilot, setIsProcessingCopilot] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [isCurrentCaseSaved, setIsCurrentCaseSaved] = useState(false);
+  const [editingCase, setEditingCase] = useState(null);
 
   const wsRef = useRef(null);
+
+  // Keep the saved state in sync when the active call or saved list changes
+  useEffect(() => {
+    setIsCurrentCaseSaved(
+      Boolean(activeCall && savedCases.some((c) => c.call_id === activeCall.call_id))
+    );
+  }, [activeCall?.call_id, savedCases]);
 
   // Compute displayed calls: in mock mode show demo scenarios, else show real session calls
   const displayedCalls = isMockMode
@@ -559,7 +569,14 @@ export default function App() {
   const handleSaveCaseLocally = async (casePayload) => {
     if (!casePayload) return;
     try {
-      await saveCaseToDevice(casePayload);
+      const exists = (await getAllSavedCases()).some(
+        (c) => c.call_id === casePayload.call_id
+      );
+      if (exists) {
+        await updateSavedCase(casePayload);
+      } else {
+        await saveCaseToDevice(casePayload);
+      }
       setIsCurrentCaseSaved(true);
       await loadSavedCases();
     } catch (e) {
@@ -573,6 +590,28 @@ export default function App() {
       setIsCurrentCaseSaved(false);
     }
     await loadSavedCases();
+  };
+
+  const handleEditSavedCase = (caseItem) => {
+    if (!caseItem) return;
+    const savedRecord =
+      savedCases.find((c) => c.call_id === caseItem.call_id) || caseItem;
+    setEditingCase(savedRecord);
+  };
+
+  const handleSubmitCaseEdit = async (updatedCase) => {
+    if (!updatedCase) return;
+    try {
+      await updateSavedCase(updatedCase);
+      if (activeCall?.call_id === updatedCase.call_id) {
+        setActiveCall(updatedCase);
+        setIsCurrentCaseSaved(true);
+      }
+      await loadSavedCases();
+      setEditingCase(null);
+    } catch (e) {
+      alert('Could not update saved case: ' + e.message);
+    }
   };
 
   if (showLanding) {
@@ -658,6 +697,7 @@ export default function App() {
               isSurgeActive={isSurgeActive}
               savedCases={savedCases}
               onDeleteSavedCase={handleDeleteSavedCase}
+              onEditSavedCase={handleEditSavedCase}
               isMockMode={isMockMode}
               onAnalyzeAudioFile={handleAnalyzeAudioFile}
               onSimulateScenario={handleSimulateScenario}
@@ -686,6 +726,7 @@ export default function App() {
               onExportReport={handleExportReport}
               isExporting={isExporting}
               onSaveCaseLocally={handleSaveCaseLocally}
+              onEditSavedCase={handleEditSavedCase}
               isCaseSaved={isCurrentCaseSaved}
             />
           </div>
@@ -730,6 +771,14 @@ export default function App() {
       <AboutModal
         isOpen={isAboutOpen}
         onClose={() => setIsAboutOpen(false)}
+      />
+
+      {/* Edit Saved Case Modal */}
+      <SavedCaseEditModal
+        isOpen={!!editingCase}
+        caseItem={editingCase}
+        onClose={() => setEditingCase(null)}
+        onUpdate={handleSubmitCaseEdit}
       />
 
       {/* Full-Screen Analyzing Progress Overlay */}

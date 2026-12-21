@@ -1,21 +1,22 @@
-import os
 import io
-import math
 import logging
+import math
+import os
+import re
+from typing import Any, Dict, List, Optional, Tuple
+
+import librosa
 import numpy as np
 import soundfile as sf
-import librosa
-from typing import Dict, Any, List, Tuple, Optional
 
 logger = logging.getLogger(__name__)
 
 # Global model caches for lazy loading
 _SENSE_VOICE_RECOGNIZER = None
 _VAD_DETECTOR = None
-_MODELS_INITIALIZED = False
 
 
-def _find_model_paths() -> Tuple[Optional[str], Optional[str], Optional[str]]:
+def find_model_paths() -> Tuple[Optional[str], Optional[str], Optional[str]]:
     """
     Search for ONNX models in backend/models and standard relative directories.
     Returns (sense_voice_model_path, tokens_path, silero_vad_path).
@@ -50,13 +51,13 @@ def _find_model_paths() -> Tuple[Optional[str], Optional[str], Optional[str]]:
 
 def _get_sense_voice_recognizer():
     """Lazy load sherpa-onnx SenseVoice model if present on disk."""
-    global _SENSE_VOICE_RECOGNIZER, _MODELS_INITIALIZED
+    global _SENSE_VOICE_RECOGNIZER
     if _SENSE_VOICE_RECOGNIZER is not None:
         return _SENSE_VOICE_RECOGNIZER
 
     try:
         import sherpa_onnx
-        sv_model, sv_tokens, _ = _find_model_paths()
+        sv_model, sv_tokens, _ = find_model_paths()
         if sv_model and sv_tokens:
             logger.info(f"Loading SenseVoice ONNX model from {sv_model}")
             _SENSE_VOICE_RECOGNIZER = sherpa_onnx.OfflineRecognizer.from_sense_voice(
@@ -81,7 +82,7 @@ def _get_silero_vad():
 
     try:
         import sherpa_onnx
-        _, _, vad_path = _find_model_paths()
+        _, _, vad_path = find_model_paths()
         if vad_path and os.path.exists(vad_path):
             config = sherpa_onnx.VadModelConfig()
             config.silero_vad.model = vad_path
@@ -118,7 +119,6 @@ def run_onnx_sense_voice(y: np.ndarray, sr: int = 16000) -> Dict[str, Any]:
         recognizer.decode_stream(stream)
         raw_text = stream.result.text or ""
 
-        import re
         tags = re.findall(r"<\|([^|>]+)\|>", raw_text)
         cleaned_text = re.sub(r"<\|[^|>]*\|>", "", raw_text)
         # Strip Asian / CJK full-stop punctuation

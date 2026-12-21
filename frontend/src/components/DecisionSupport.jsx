@@ -19,7 +19,8 @@ import {
   AlertTriangle,
   UserCheck,
   Lock,
-  Share2
+  Share2,
+  Pencil
 } from 'lucide-react';
 import { INDICATIVE_DISCLAIMER } from '../mockData';
 import BankFreezeModal from './BankFreezeModal';
@@ -32,6 +33,7 @@ export default function DecisionSupport({
   onExportReport,
   isExporting,
   onSaveCaseLocally,
+  onEditSavedCase,
   isCaseSaved
 }) {
   const [completedActions, setCompletedActions] = useState({});
@@ -380,12 +382,16 @@ export default function DecisionSupport({
                   ? 'bg-[#EBF7F2] border-[#A3D9C5] text-[#1E7452] dark:bg-[#132A22] dark:border-[#1E5743] dark:text-[#6EE7B7]'
                   : 'bg-white dark:bg-[#182333] border-[#E2DDD3] dark:border-[#223043] text-[#55636B] dark:text-[#9AA6AC] hover:border-[#B18B56]'
               }`}
-              title="Save dossier to browser vault"
+              title={
+                isCaseSaved
+                  ? 'Update the saved case with the current details'
+                  : 'Save dossier to browser vault'
+              }
             >
               {isCaseSaved ? (
                 <>
-                  <Check size={11} className="text-[#10B981]" />
-                  <span>Saved</span>
+                  <RotateCcw size={11} className="text-[#10B981]" />
+                  <span>Update Case</span>
                 </>
               ) : (
                 <>
@@ -394,6 +400,17 @@ export default function DecisionSupport({
                 </>
               )}
             </button>
+
+            {isCaseSaved && onEditSavedCase && (
+              <button
+                onClick={() => onEditSavedCase(activeCall)}
+                className="flex items-center gap-1 px-2.5 py-1 rounded border bg-white dark:bg-[#182333] border-[#E2DDD3] dark:border-[#223043] text-[#55636B] dark:text-[#9AA6AC] hover:border-[#B18B56] transition-colors"
+                title="Edit saved case details"
+              >
+                <Pencil size={11} />
+                <span>Edit</span>
+              </button>
+            )}
 
             <button
               onClick={onExportReport}

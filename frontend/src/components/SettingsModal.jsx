@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Key, Cpu, ChevronRight } from 'lucide-react';
 
 export default function SettingsModal({
@@ -13,6 +13,18 @@ export default function SettingsModal({
   const [tempProvider, setTempProvider] = useState(provider || 'offline');
   const [tempApiKey, setTempApiKey] = useState(apiKey || '');
   const [showKey, setShowKey] = useState(false);
+
+  const hasSavedSettings =
+    typeof localStorage !== 'undefined' && localStorage.getItem('vecna_provider') !== null;
+
+  // Load the current settings each time the modal opens
+  useEffect(() => {
+    if (isOpen) {
+      setTempProvider(provider || 'offline');
+      setTempApiKey(apiKey || '');
+      setShowKey(false);
+    }
+  }, [isOpen, provider, apiKey]);
 
   if (!isOpen) return null;
 
@@ -45,6 +57,12 @@ export default function SettingsModal({
 
         {/* Content */}
         <div className="p-5 space-y-4">
+          {hasSavedSettings && (
+            <p className="text-[11px] font-mono text-[#477F7C] dark:text-[#55B7AE]">
+              Saved settings loaded. Change a value, then click Update Settings.
+            </p>
+          )}
+
           <div className="space-y-2">
             <label className="text-xs font-mono font-semibold text-[#111923] dark:text-[#FAF9F5] uppercase tracking-wider block">
               Inference Mode
@@ -139,7 +157,7 @@ export default function SettingsModal({
             onClick={handleSave}
             className="px-4 py-1.5 rounded bg-[#477F7C] hover:bg-[#3B6C69] text-white text-xs font-mono font-semibold shadow-sm"
           >
-            Save Settings
+            {hasSavedSettings ? 'Update Settings' : 'Save Settings'}
           </button>
         </div>
       </div>
