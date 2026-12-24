@@ -21,7 +21,8 @@ import {
   Sparkles,
   RefreshCw,
   Activity,
-  Pencil
+  Pencil,
+  Download
 } from 'lucide-react';
 
 export default function CallQueue({
@@ -35,6 +36,8 @@ export default function CallQueue({
   savedCases = [],
   onDeleteSavedCase,
   onEditSavedCase,
+  onExportSavedCases,
+  onImportSavedCases,
   isMockMode,
   onAnalyzeAudioFile,
   onSimulateScenario,
@@ -353,6 +356,46 @@ export default function CallQueue({
           ))}
         </div>
       </div>
+
+      {/* Vault Backup Actions */}
+      {activeTab === 'saved' && (onExportSavedCases || onImportSavedCases) && (
+        <div className="px-3.5 py-2 border-b border-[#E2DDD3] dark:border-[#223043] bg-[#F7F5EE] dark:bg-[#141C28] flex items-center gap-1.5 font-mono text-[10px]">
+          {onExportSavedCases && (
+            <button
+              onClick={onExportSavedCases}
+              disabled={savedCases.length === 0}
+              className={`px-2 py-1 rounded border transition-colors flex items-center gap-1 ${
+                savedCases.length === 0
+                  ? 'bg-[#E2DDD3] dark:bg-[#1E293B] text-[#8C969E] border-[#E2DDD3] dark:border-[#223043] cursor-not-allowed'
+                  : 'bg-[#F1EFE8] dark:bg-[#182333] text-[#55636B] dark:text-[#9AA6AC] border-[#E2DDD3] dark:border-[#223043] hover:border-[#477F7C]'
+              }`}
+              title="Download all saved cases as a JSON backup"
+            >
+              <Download size={10} />
+              <span>Export Backup</span>
+            </button>
+          )}
+          {onImportSavedCases && (
+            <label
+              className="px-2 py-1 rounded border bg-[#F1EFE8] dark:bg-[#182333] text-[#55636B] dark:text-[#9AA6AC] border-[#E2DDD3] dark:border-[#223043] hover:border-[#477F7C] transition-colors flex items-center gap-1 cursor-pointer"
+              title="Restore saved cases from a backup file"
+            >
+              <Upload size={10} />
+              <span>Import Backup</span>
+              <input
+                type="file"
+                accept="application/json,.json"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files && e.target.files[0];
+                  if (file) onImportSavedCases(file);
+                  e.target.value = '';
+                }}
+              />
+            </label>
+          )}
+        </div>
+      )}
 
       {/* Live Microphone Standalone Component */}
       <div className="px-3.5 py-2.5 border-b border-[#E2DDD3] dark:border-[#223043] bg-[#F7F5EE] dark:bg-[#141C28]">

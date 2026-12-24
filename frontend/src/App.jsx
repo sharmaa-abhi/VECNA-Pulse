@@ -592,6 +592,67 @@ export default function App() {
     await loadSavedCases();
   };
 
+  const handleExportSavedCases = async () => {
+    try {
+      const list = await getAllSavedCases();
+      const cases = list.map((c) => {
+        const copy = { ...c };
+        if (typeof copy.audio_url === 'string' && copy.audio_url.startsWith('blob:')) {
+          delete copy.audio_url;
+        }
+        return copy;
+      });
+      const backup = {
+        app: 'VECNA-Pulse',
+        version: 1,
+        exported_at: new Date().toISOString(),
+        cases,
+      };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], {
+        type: 'application/json;charset=utf-8',
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `vecna-saved-cases-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      alert('Could not export saved cases: ' + e.message);
+    }
+  };
+
+  const handleImportSavedCases = async (file) => {
+    try {
+      const text = await file.text();
+      const data = JSON.parse(text);
+      const list = Array.isArray(data) ? data : data?.cases;
+      if (!Array.isArray(list)) {
+        alert('This backup file is not valid. No cases were imported.');
+        return;
+      }
+      let imported = 0;
+      let skipped = 0;
+      for (const item of list) {
+        if (!item || typeof item !== 'object' || !item.call_id || typeof item.call_id !== 'string') {
+          skipped++;
+          continue;
+        }
+        await saveCaseToDevice(item);
+        imported++;
+      }
+      await loadSavedCases();
+      alert(
+        `Imported ${imported} case(s).` +
+          (skipped ? ` Skipped ${skipped} invalid entry(ies).` : '')
+      );
+    } catch (e) {
+      alert('Could not import backup file: ' + e.message);
+    }
+  };
+
   const handleEditSavedCase = (caseItem) => {
     if (!caseItem) return;
     const savedRecord =
@@ -698,6 +759,8 @@ export default function App() {
               savedCases={savedCases}
               onDeleteSavedCase={handleDeleteSavedCase}
               onEditSavedCase={handleEditSavedCase}
+              onExportSavedCases={handleExportSavedCases}
+              onImportSavedCases={handleImportSavedCases}
               isMockMode={isMockMode}
               onAnalyzeAudioFile={handleAnalyzeAudioFile}
               onSimulateScenario={handleSimulateScenario}
